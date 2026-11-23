@@ -455,7 +455,7 @@ require __DIR__ . '/includes/layout_top.php';
   <?php else: ?>
     <?php limitForm('b_topic', 'تعداد موضوع در نمودار', 'پیش‌فرض ۲۰'); ?>
     <div class="text-end mb-1"><?php pngBtn('topicChart', 'نمودار_پربازدیدترین_موضوعات'); ?></div>
-    <div style="position:relative; height:<?= max(260, $n * 34 + 60) ?>px"><canvas id="topicChart"></canvas></div>
+    <div style="position:relative; height:<?= max(260, $n * 46 + 80) ?>px"><canvas id="topicChart"></canvas></div>
     <?php if ($untagged > 0): ?>
       <p class="text-muted small mt-3 mb-0"><?= number_format($untagged) ?> خبر در این بازه هنوز موضوعی ثبت نشده و در نمودار لحاظ نشده است.</p>
     <?php endif; ?>
@@ -551,7 +551,7 @@ require __DIR__ . '/includes/layout_top.php';
       <?php if ($barSvc['series']): ?>
         <div class="d-flex justify-content-between align-items-center mt-3 mb-1"><h6 class="mb-0">نمودار ستونی موضوع × سرویس (<?= $B['svc'] ?> موضوع پرخبر)</h6><?php pngBtn('svcBar', 'نمودار_ستونی_موضوع_سرویس'); ?></div>
         <?php limitForm('b_svc', 'تعداد موضوع در نمودار', 'پیش‌فرض ۱۰'); ?>
-        <div style="overflow-x:auto"><div style="position:relative;height:340px;min-width:<?= max(0, $B['svc'] * 45) ?>px"><canvas id="svcBar"></canvas></div></div>
+        <div style="overflow-x:auto"><div style="position:relative;height:440px;min-width:<?= max(0, $B['svc'] * 70) ?>px"><canvas id="svcBar"></canvas></div></div>
         <?php narrBox(array_merge(['<strong>جمع‌بندی:</strong>'], barSummary($mx, $svcCols, 'سرویس', $B['svc']))); ?>
       <?php endif; ?>
 
@@ -561,7 +561,7 @@ require __DIR__ . '/includes/layout_top.php';
 
       <div class="d-flex justify-content-between align-items-center mt-4 mb-1"><h6 class="mb-0">نمودار حبابی موضوع × سرویس</h6><?php pngBtn('bubbleChart', 'نمودار_حبابی_موضوع_سرویس'); ?></div>
       <p class="text-muted small mb-2">اندازهٔ حباب = تعداد خبر، رنگ سبز (پررنگ = بازدید بیشتر) = مجموع بازدید (۲۰ موضوع پربازدید).</p>
-      <div style="position:relative; height:<?= max(300, count($bTopics) * 34 + 120) ?>px"><canvas id="bubbleChart"></canvas></div>
+      <div style="position:relative; height:<?= max(300, count($bTopics) * 46 + 160) ?>px"><canvas id="bubbleChart"></canvas></div>
       <?php narrBox(narrBubble($bPoints, $bTopics, $svcCols, (int)$bMaxC, (int)$bMaxV)); ?>
 
       <div class="d-flex justify-content-between align-items-center mt-4 mb-1"><h6 class="mb-0">ماتریس موضوع × نوع خبر: تعداد خبر</h6><?php mxXlsxBtn('mx_type_count', $from, $to, $service, $selectedRanges); ?></div>
@@ -571,7 +571,7 @@ require __DIR__ . '/includes/layout_top.php';
       <?php if ($barType['series']): ?>
         <div class="d-flex justify-content-between align-items-center mt-3 mb-1"><h6 class="mb-0">نمودار ستونی موضوع × نوع خبر (<?= $B['type'] ?> موضوع پرخبر)</h6><?php pngBtn('typeBar', 'نمودار_ستونی_موضوع_نوع_خبر'); ?></div>
         <?php limitForm('b_type', 'تعداد موضوع در نمودار', 'پیش‌فرض ۱۰'); ?>
-        <div style="overflow-x:auto"><div style="position:relative;height:340px;min-width:<?= max(0, $B['type'] * 45) ?>px"><canvas id="typeBar"></canvas></div></div>
+        <div style="overflow-x:auto"><div style="position:relative;height:440px;min-width:<?= max(0, $B['type'] * 70) ?>px"><canvas id="typeBar"></canvas></div></div>
         <?php narrBox(array_merge(['<strong>جمع‌بندی:</strong>'], barSummary($mt, $typeCols, 'نوع', $B['type']))); ?>
       <?php endif; ?>
 
@@ -582,7 +582,7 @@ require __DIR__ . '/includes/layout_top.php';
         <?php if ($barRange['series']): ?>
           <div class="d-flex justify-content-between align-items-center mt-3 mb-1"><h6 class="mb-0">نمودار ستونی موضوع × محدوده بازدید (<?= $B['range'] ?> موضوع پرخبر)</h6><?php pngBtn('rangeBar', 'نمودار_ستونی_موضوع_محدوده_بازدید'); ?></div>
           <?php limitForm('b_range', 'تعداد موضوع در نمودار', 'پیش‌فرض ۱۰'); ?>
-        <div style="overflow-x:auto"><div style="position:relative;height:340px;min-width:<?= max(0, $B['range'] * 45) ?>px"><canvas id="rangeBar"></canvas></div></div>
+        <div style="overflow-x:auto"><div style="position:relative;height:440px;min-width:<?= max(0, $B['range'] * 70) ?>px"><canvas id="rangeBar"></canvas></div></div>
           <?php narrBox(array_merge(['<strong>جمع‌بندی:</strong>'], barSummary($mr, $rangeCols, 'محدودهٔ', $B['range']))); ?>
         <?php endif; ?>
       <?php endif; ?>
@@ -602,6 +602,19 @@ document.querySelectorAll('[data-png]').forEach(function (b) {
     a.download = b.dataset.name + '_<?= str_replace('/', '-', $from) ?>_<?= str_replace('/', '-', $to) ?>.png'; a.click();
   });
 });
+Chart.defaults.devicePixelRatio = 2;
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.font.size = 15;
+Chart.defaults.font.weight = '600';
+Chart.defaults.color = '#111';
+Chart.defaults.plugins.legend.labels.font = { size: 16, weight: '700' };
+Chart.defaults.plugins.legend.labels.boxWidth = 18;
+var valueLabels = { id: 'valueLabels', afterDatasetsDraw: function (ch) {
+  if (ch.canvas.id !== 'topicChart') return;
+  var x = ch.ctx; x.save(); x.font = '700 15px ' + Chart.defaults.font.family; x.fillStyle = '#000'; x.textBaseline = 'middle';
+  ch.getDatasetMeta(0).data.forEach(function (b, i) { x.textAlign = 'left'; x.fillText(Number(ch.data.datasets[0].data[i]).toLocaleString('fa-IR'), b.x + 6, b.y); });
+  x.restore(); } };
+Chart.register(valueLabels);
 (function () {
   var fa = function (v) { return Number(v).toLocaleString('fa-IR'); };
   var pal = ['#2e7d32','#1976d2','#f9a825','#c62828','#6a1b9a','#00838f','#9e9e9e'];
@@ -612,7 +625,7 @@ document.querySelectorAll('[data-png]').forEach(function (b) {
       data: { labels: d.labels, datasets: d.series.map(function (s, i) { return { label: s.label, data: s.data, backgroundColor: s.label === 'سایر' ? '#9e9e9e' : pal[i % pal.length] }; }) },
       options: { responsive: true, maintainAspectRatio: false,
         plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + fa(c.raw) + ' خبر'; } } } },
-        scales: { x: { stacked: true, ticks: { autoSkip: false, maxRotation: 45 } }, y: { stacked: true, ticks: { callback: fa } } } }
+        scales: { x: { stacked: true, ticks: { autoSkip: false, maxRotation: 45, font: { size: 15, weight: '700' } } }, y: { stacked: true, ticks: { callback: fa, font: { size: 15, weight: '700' } } } } }
     });
   }
   stacked('svcBar', <?= json_encode($barSvc, JSON_UNESCAPED_UNICODE) ?>);
@@ -627,7 +640,7 @@ document.querySelectorAll('[data-png]').forEach(function (b) {
   var maxV = <?= (int)$bMaxV ?>, maxC = <?= (int)$bMaxC ?>;
   var fa = function (v) { return Number(v).toLocaleString('fa-IR'); };
   var data = pts.map(function (p) {
-    return { x: p.x, y: p.y, r: 4 + 16 * Math.sqrt(p.c / maxC), c: p.c, v: p.v };
+    return { x: p.x, y: p.y, r: 6 + 22 * Math.sqrt(p.c / maxC), c: p.c, v: p.v };
   });
   var colors = pts.map(function (p) { return 'hsl(142,60%,' + (80 - Math.round((p.v / maxV) * 55)) + '%)'; });
   new Chart(document.getElementById('bubbleChart'), {
@@ -643,8 +656,8 @@ document.querySelectorAll('[data-png]').forEach(function (b) {
         } }
       },
       scales: {
-        x: { min: -0.6, max: svcs.length - 0.4, ticks: { stepSize: 1, callback: function (v) { return svcs[v] || ''; } }, grid: { color: 'rgba(0,0,0,.06)' } },
-        y: { reverse: true, min: -0.6, max: topics.length - 0.4, ticks: { stepSize: 1, autoSkip: false, callback: function (v) { return topics[v] || ''; } }, grid: { color: 'rgba(0,0,0,.06)' } }
+        x: { min: -0.6, max: svcs.length - 0.4, ticks: { stepSize: 1, maxRotation: 45, font: { size: 15, weight: '700' }, callback: function (v) { return svcs[v] || ''; } }, grid: { color: 'rgba(0,0,0,.06)' } },
+        y: { reverse: true, min: -0.6, max: topics.length - 0.4, ticks: { stepSize: 1, autoSkip: false, font: { size: 15, weight: '700' }, callback: function (v) { return topics[v] || ''; } }, grid: { color: 'rgba(0,0,0,.06)' } }
       }
     }
   });
@@ -665,10 +678,11 @@ document.querySelectorAll('[data-png]').forEach(function (b) {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { display: false },
+        legend: { display: false }, valueLabels: true,
         tooltip: { callbacks: { label: function (c) { return 'مجموع بازدید: ' + fa(c.raw) + ' | تعداد خبر: ' + fa(counts[c.dataIndex]); } } }
       },
-      scales: { x: { ticks: { callback: fa } }, y: { ticks: { autoSkip: false } } }
+      layout: { padding: { right: 70 } },
+      scales: { x: { ticks: { callback: fa, font: { size: 15, weight: '700' } } }, y: { ticks: { autoSkip: false, font: { size: 16, weight: '700' } } } }
     }
   });
 })();
