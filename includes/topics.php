@@ -16,7 +16,7 @@ function topicsSeedDefaults(): array
     ['name' => 'اصناف و مشاغل', 'definition' => 'اخبار مربوط به رخدادها یا افراد شاغل در صنف های مختلف'],
     ['name' => 'افشاگری، شایعات، حاشیه‌ها', 'definition' => 'این دسته از اخبار به موضوعی پنهانی یا ادعاها درباره یک موضوع و پشت پرده آنها، شایعات و حواشی'],
     ['name' => 'آموزشی و دانشگاهی', 'definition' => 'همه اخبار مربوط به مدارس و دانشگاه ها مثلا برگزاری آزمون‌ها در مقاطع مختلف'],
-    ['name' => 'انتصاب', 'definition' => 'اخبار انتصاب، پیامهای تبریک مربوط به انتصاب'],
+    ['name' => 'انتصاب و انتخاب', 'definition' => 'اخبار انتصاب و انتخاب، پیامهای تبریک مربوط به انتصاب و انتخاب'],
     ['name' => 'انتقادات سیاسی', 'definition' => '*اخباری که در آن یا اشخاص سیاسی انتقادی مطرح کردند یا درباره موضوعی سیاسی انتقاد داشتند.\n*فقط درمورد سیاست داخلی'],
     ['name' => 'انتقادات ورزشی', 'definition' => 'اخبار مربوط به انتقادها و گله های درون جامعه ورزش ایران'],
     ['name' => 'اینترنت', 'definition' => 'اخباری درباره ابعاد مختلف اینترنت از جمله مشکلات قطع اینترنت بین‌الملل، زمان احتمالی اتصال، امکانات آنلاین و مجازی شدن‌ها و اینترنت پرو'],
@@ -76,6 +76,7 @@ function topicsLegacyRenames(): array
         '*مراسم تشییع' => '*مراسم تشییع رهبر',
         'مسائل بین المللی' => 'مسائل بین‌المللی',
         'مسائل منطقه ای' => 'مسائل منطقه‌ای',
+        'انتصاب' => 'انتصاب و انتخاب',
         'سایر' => null,
     ];
 }
@@ -95,11 +96,11 @@ function topicsEnsureSeeded(): void
             }
             return $out;
         });
-        jsonUpdate('topics_meta', function ($m) { $m['sync_v'] = 2; return $m; });
+        jsonUpdate('topics_meta', function ($m) { $m['sync_v'] = 3; return $m; });
         return;
     }
     $meta = jsonRead('topics_meta');
-    if ((int)($meta['sync_v'] ?? 0) >= 2) return;
+    if ((int)($meta['sync_v'] ?? 0) >= 3) return;
 
     $renames = topicsLegacyRenames();
     jsonUpdate('topics', function ($rows) use ($renames) {
@@ -138,7 +139,7 @@ function topicsEnsureSeeded(): void
         }
         return $rows;
     });
-    jsonUpdate('topics_meta', function ($m) { $m['sync_v'] = 2; return $m; });
+    jsonUpdate('topics_meta', function ($m) { $m['sync_v'] = 3; return $m; });
 }
 
 // همه موضوعات (id, name, definition)
@@ -165,6 +166,60 @@ function topicAdd(string $name, string $definition = ''): string
         return $rows;
     });
     return $name;
+}
+
+// ویرایش نام و تعریف موضوع؛ در صورت تغییر نام، ارزیابی‌های ثبت‌شده هم به نام جدید منتقل می‌شوند
+function topicUpdate(string $oldName, string $newName, string $definition = ''): bool
+{
+    $oldName = trim($oldName);
+    $newName = trim($newName);
+    if ($oldName === '' || $newName === '') return false;
+    $ok = false;
+    jsonUpdate('topics', function ($rows) use ($oldName, $newName, $definition, &$ok) {
+        $target = null;
+        foreach ($rows as $i => $r) {
+            $n = trim((string)($r['name'] ?? ''));
+            if ($n === $oldName) $target = $i;
+            elseif (topicsMatchKey($n) === topicsMatchKey($newName)) return $rows; // نام تکراری
+        }
+        if ($target === null) return $rows;
+        if ($newName !== $oldName) {
+            // نام‌های قبلی نگه داشته می‌شوند تا پیشنهاد بر اساس سرویس/زیرسرویس از کار نیفتد
+            $aliases = array_merge($rows[$target]['aliases'] ?? [], [$oldName]);
+            $rows[$target]['aliases'] = array_values(array_unique(array_diff($aliases, [$newName])));
+        }
+        $rows[$target]['name'] = $newName;
+        $rows[$target]['definition'] = $definition;
+        $ok = true;
+        return $rows;
+    });
+    if ($ok && $newName !== $oldName) {
+        jsonUpdate('topic_evaluations', function ($rows) use ($oldName, $newName) {
+            foreach ($rows as &$r) {
+                $topics = $r['topics'] ?? [];
+                if (!in_array($oldName, $topics, true)) continue;
+                $topics = array_map(fn($t) => $t === $oldName ? $newName : $t, $topics);
+                $r['topics'] = array_values(array_unique($topics));
+            }
+            unset($r);
+            return $rows;
+        });
+    }
+    return $ok;
+}
+
+// تبدیل نام‌های قدیمی (مثلاً در جدول پیشنهادها) به نام فعلی موضوع
+function topicsCurrentNames(array $names): array
+{
+    $topics = topicsAll();
+    $existing = array_column($topics, 'name');
+    return array_map(function ($name) use ($topics, $existing) {
+        if (in_array($name, $existing, true)) return $name;
+        foreach ($topics as $t) {
+            if (in_array($name, $t['aliases'] ?? [], true)) return $t['name'];
+        }
+        return $name;
+    }, $names);
 }
 
 // حذف موضوع از لیست انتخاب (ارزیابی‌های قبلاً ثبت‌شده دست‌نخورده می‌مانند)
@@ -422,7 +477,7 @@ function topicsSubServiceRows(): array
 
         ['سیاسی', 'اندیشه امام و رهبری', ['رهبری', 'سایر موضوعات سیاسی']],
         ['سیاسی', 'سیاست داخلی', ['وحدت ملی', 'سایر موضوعات سیاسی', 'انتقادات سیاسی']],
-        ['سیاسی', 'دولت', ['رییس‌جمهور', 'انتصاب', 'سایر موضوعات سیاسی', 'تفاهم ایران و آمریکا']],
+        ['سیاسی', 'دولت', ['رییس‌جمهور', 'انتصاب و انتخاب', 'سایر موضوعات سیاسی', 'تفاهم ایران و آمریکا']],
         ['سیاسی', 'مجلس', ['مجلس', 'سایر موضوعات سیاسی', 'انتقادات سیاسی', 'جنگ ایران، آمریکا و اسرائیل', 'تفاهم ایران و آمریکا']],
         ['سیاسی', 'دفاعی-امنیتی', ['سایر موضوعات سیاسی', 'انتقادات سیاسی', 'جنگ ایران، آمریکا و اسرائیل', 'تفاهم ایران و آمریکا']],
         ['سیاسی', 'حقوقی و قضایی', ['انتظامی و قضایی']],
@@ -479,7 +534,7 @@ function topicsSuggestForServiceSub(string $service, string $sub): array
     foreach (topicsSubServiceRows() as [$rowSvc, $rowSubs, $names]) {
         if (topicsMatchKey($rowSvc) !== $svc) continue;
         foreach (explode('/', $rowSubs) as $one) {
-            if (topicsMatchKey($one) === $sb) return $names;
+            if (topicsMatchKey($one) === $sb) return topicsCurrentNames($names);
         }
     }
     return [];
